@@ -108,8 +108,10 @@ async function sendMessage() {
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(data.error || "Error de conexión");
-    }
+  throw new Error(
+    `${data.error || "Error"} | Código: ${data.status || response.status} | Detalles: ${data.details || "No disponibles"}`
+  );
+}
 
     loading.textContent = data.reply || "Sin respuesta.";
   } catch (error) {
