@@ -3,7 +3,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Project A</title>
 <style>
 * { box-sizing: border-box; }
@@ -31,15 +31,10 @@ header {
   max-width: 85%;
   line-height: 1.5;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
-.user {
-  background: #30333b;
-  margin-left: auto;
-}
-.ai {
-  background: #1c1e24;
-  margin-right: auto;
-}
+.user { background: #30333b; margin-left: auto; }
+.ai { background: #1c1e24; margin-right: auto; }
 footer {
   position: fixed;
   bottom: 0;
@@ -57,16 +52,16 @@ input {
   border: 1px solid #393b43;
   background: #202228;
   color: white;
-  outline: none;
 }
 button {
   padding: 12px 18px;
   border: 0;
   border-radius: 12px;
-  background: #eeeeee;
+  background: #eee;
   color: #111;
   font-weight: bold;
 }
+button:disabled { opacity: .5; }
 </style>
 </head>
 <body>
@@ -81,24 +76,62 @@ button {
 
 <footer>
   <input id="input" placeholder="Escribe un mensaje...">
-  <button onclick="sendMessage()">Enviar</button>
+  <button id="send" onclick="sendMessage()">Enviar</button>
 </footer>
 
 <script>
-function sendMessage() {
+const API = "https://calm-wildflower-4694.alexigonza9002.workers.dev";
+
+async function sendMessage() {
   const input = document.getElementById("input");
+  const button = document.getElementById("send");
   const chat = document.getElementById("chat");
   const text = input.value.trim();
 
-  if (!text) return;
+  if (!text || button.disabled) return;
 
-  const message = document.createElement("div");
-  message.className = "message user";
-  message.textContent = text;
-
-  chat.appendChild(message);
+  addMessage(text, "user");
   input.value = "";
+  button.disabled = true;
+
+  const loading = addMessage("Pensando...", "ai");
+
+  try {
+    const response = await fetch(API, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ message: text })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Error de conexión");
+    }
+
+    loading.textContent = data.reply || "Sin respuesta.";
+  } catch (error) {
+    loading.textContent = "Error: " + error.message;
+  } finally {
+    button.disabled = false;
+    chat.scrollTop = chat.scrollHeight;
+    input.focus();
+  }
+}
+
+function addMessage(text, type) {
+  const chat = document.getElementById("chat");
+  const element = document.createElement("div");
+
+  element.className = "message " + type;
+  element.textContent = text;
+
+  chat.appendChild(element);
   chat.scrollTop = chat.scrollHeight;
+
+  return element;
 }
 
 document.getElementById("input").addEventListener("keydown", e => {
@@ -108,3 +141,4 @@ document.getElementById("input").addEventListener("keydown", e => {
 
 </body>
 </html>
+
